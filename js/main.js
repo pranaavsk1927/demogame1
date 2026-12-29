@@ -2,7 +2,7 @@ import { BenchRenderer, WORLD_WIDTH, WORLD_HEIGHT } from './renderer.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 2,
+  phase: 3,
   levels: ['easy', 'medium', 'hard'],
 };
 
@@ -44,7 +44,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Optical Bench Grid`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Polarization Math`;
   }
 
   startLoop(statusEl);
