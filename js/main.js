@@ -14,7 +14,8 @@ import { LEVELS } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 21,
+  version: 'v1.0',
+  phase: 22,
 };
 
 let renderer = null;
@@ -284,7 +285,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Polish & A11y`;
+    phaseBadge.textContent = `${GAME_CONFIG.version} · Complete`;
   }
 
   startLoop(canvas, statusEl);
