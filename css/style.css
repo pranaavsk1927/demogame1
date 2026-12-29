@@ -106,29 +106,30 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 4px;
   pointer-events: none;
   text-align: center;
-  padding: 24px;
+  padding: 28px 24px;
 }
 
 .overlay-kicker {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--accent-cyan);
+  color: rgba(77, 226, 255, 0.85);
 }
 
 .stage-overlay h2 {
-  font-size: 1.8rem;
+  font-size: 1.15rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  opacity: 0.88;
 }
 
 .overlay-sub {
-  font-size: 0.92rem;
-  color: var(--text-muted);
+  font-size: 0.82rem;
+  color: rgba(142, 165, 198, 0.85);
 }
 
 .footer-bar {
