@@ -1,11 +1,19 @@
 import { BenchRenderer, WORLD_WIDTH, WORLD_HEIGHT } from './renderer.js';
-import { createSource, createQWP, createDetector } from './elements.js';
+import {
+  createSource,
+  createPolarizer,
+  createFresnelRhomb,
+  createCrystal,
+  createAnalyzer,
+  createDetector,
+} from './elements.js';
 import { traceBeam } from './beam.js';
 import { renderBeamSegments } from './beamRenderer.js';
+import { renderElements } from './elementRenderer.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 7,
+  phase: 8,
   levels: ['easy', 'medium', 'hard'],
 };
 
@@ -13,30 +21,15 @@ let renderer = null;
 let rafId = null;
 
 function buildPreviewBench() {
+  const cy = WORLD_HEIGHT * 0.5;
   return [
-    createSource({ id: 'src', x: 140, y: WORLD_HEIGHT * 0.5, angleDeg: 0, beamAngleDeg: 0 }),
-    createQWP({ id: 'qwp', x: 600, y: WORLD_HEIGHT * 0.5, angleDeg: 45 }),
-    createDetector({ id: 'det', x: 1060, y: WORLD_HEIGHT * 0.5 }),
+    createSource({ id: 'src', x: 110, y: cy, angleDeg: 0, beamAngleDeg: 0 }),
+    createPolarizer({ id: 'pol', x: 280, y: cy, angleDeg: 0, locked: true }),
+    createFresnelRhomb({ id: 'rhomb', x: 470, y: cy, angleDeg: 45 }),
+    createCrystal({ id: 'cry', x: 670, y: cy, angleDeg: 25, retardanceDeg: 65 }),
+    createAnalyzer({ id: 'ana', x: 870, y: cy, angleDeg: 35 }),
+    createDetector({ id: 'det', x: 1070, y: cy }),
   ];
-}
-
-function drawPreviewAnchors(ctx, elements) {
-  ctx.save();
-  for (const el of elements) {
-    ctx.strokeStyle = el.color;
-    ctx.globalAlpha = 0.7;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(el.x, el.y, 18, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = '#e8f1ff';
-    ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(el.shortCode, el.x, el.y + 34);
-  }
-  ctx.restore();
 }
 
 function startLoop(statusEl, elements) {
@@ -47,12 +40,12 @@ function startLoop(statusEl, elements) {
     renderer.beginFrame();
     renderer.drawOpticalBench(timeSec);
     renderBeamSegments(renderer.ctx, trace.segments, timeSec);
-    drawPreviewAnchors(renderer.ctx, elements);
+    renderElements(renderer.ctx, elements, trace.elementStates, timeSec);
     renderer.endFrame();
 
     const detReading = trace.detectorReadings.get('det');
     const detInfo = detReading
-      ? `Det I=${(detReading.intensity * 100).toFixed(0)}% · χ=${detReading.state.ellipticityDeg.toFixed(0)}°`
+      ? `Det I=${(detReading.intensity * 100).toFixed(0)}% · θ=${detReading.state.azimuthDeg.toFixed(0)}° · χ=${detReading.state.ellipticityDeg.toFixed(0)}°`
       : 'No beam at detector';
 
     statusEl.textContent =
@@ -83,7 +76,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Polarized Beam`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Optical Elements`;
   }
 
   const previewElements = buildPreviewBench();
