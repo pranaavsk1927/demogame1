@@ -11,10 +11,11 @@ import { traceBeam } from './beam.js';
 import { renderBeamSegments } from './beamRenderer.js';
 import { renderElements } from './elementRenderer.js';
 import { InteractionController } from './interaction.js';
+import { drawPolarizationScope } from './scope.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 9,
+  phase: 10,
   levels: ['easy', 'medium', 'hard'],
 };
 
@@ -37,6 +38,7 @@ function buildPreviewBench() {
 function startLoop(canvas, statusEl, elements) {
   let trace = traceBeam(elements);
   let lastActionNote = 'Drag, scroll, or use Arrow keys on unlocked optics (Shift snaps 15°)';
+  const previewTarget = { intensity: 1, azimuthDeg: 45, ellipticityDeg: 30 };
 
   interaction = new InteractionController(canvas, renderer, elements, {
     onAngleChange: (el) => {
@@ -56,9 +58,27 @@ function startLoop(canvas, statusEl, elements) {
     renderer.drawOpticalBench(timeSec);
     renderBeamSegments(renderer.ctx, trace.segments, timeSec);
     renderElements(renderer.ctx, elements, trace.elementStates, timeSec);
+
+    const selected = interaction?.selectedElement;
+    const selectedState = selected ? trace.elementStates.get(selected.id)?.outgoing : null;
+    const detReading = trace.detectorReadings.get('det');
+
+    const scopeState = selected && selected.type !== 'detector' && selectedState
+      ? selectedState
+      : detReading?.state ?? null;
+    const scopeTitle = selected && selected.type !== 'detector' && selectedState
+      ? `${selected.shortCode} OUT`
+      : 'DETECTOR SCOPE';
+
+    drawPolarizationScope(renderer.ctx, WORLD_WIDTH - 224, 38, {
+      title: scopeTitle,
+      state: scopeState,
+      targetState: scopeTitle === 'DETECTOR SCOPE' ? previewTarget : null,
+      timeSec,
+    });
+
     renderer.endFrame();
 
-    const detReading = trace.detectorReadings.get('det');
     const detInfo = detReading
       ? `Det I=${(detReading.intensity * 100).toFixed(0)}% · θ=${detReading.state.azimuthDeg.toFixed(0)}° · χ=${detReading.state.ellipticityDeg.toFixed(0)}°`
       : 'Beam extinguished';
@@ -89,7 +109,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Interactive Controls`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Ellipse Scope`;
   }
 
   const previewElements = buildPreviewBench();
