@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresnel Polariscope</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Fresnel Polariscope</h1>
+      </div>
+      <div class="status-pill" id="phase-badge">Phase 1 &middot; Bench Ready</div>
+    </header>
+
+    <main class="bench-stage">
+      <canvas id="polariscope-canvas" aria-label="Fresnel Polariscope optical bench"></canvas>
+      <div class="stage-overlay" id="stage-overlay">
+        <p class="overlay-kicker">Optical Lab Initialized</p>
+        <h2>2D Polarization Puzzle Bench</h2>
+        <p class="overlay-sub">Levels: Easy &middot; Medium &middot; Hard</p>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <span>HTML &middot; CSS &middot; JavaScript</span>
+      <span id="bench-status">Awaiting optical modules</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
