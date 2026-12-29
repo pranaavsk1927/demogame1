@@ -7,11 +7,12 @@ import { GameStateManager } from './gameState.js';
 import { HudController } from './hud.js';
 import { ModalsController } from './modals.js';
 import { SoundEngine } from './audio.js';
+import { EffectsManager } from './effects.js';
 import { LEVELS } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 18,
+  phase: 19,
 };
 
 let renderer = null;
@@ -20,6 +21,7 @@ let gameState = null;
 let hud = null;
 let modals = null;
 let sound = null;
+let effects = null;
 let rafId = null;
 
 function formatTime(sec) {
@@ -46,6 +48,7 @@ function startLoop(canvas, statusEl) {
   let lastTimeMs = performance.now();
 
   sound = new SoundEngine();
+  effects = new EffectsManager();
   wireMuteButton();
 
   hud = new HudController({
@@ -87,6 +90,7 @@ function startLoop(canvas, statusEl) {
 
   gameState = new GameStateManager('medium', {
     onLevelLoad: (snap) => {
+      effects?.clear();
       interaction?.setElements(snap.elements);
       interaction?.setEnabled(!modals?.isMenuOpen());
       hud?.setLevel(snap.level);
@@ -95,6 +99,8 @@ function startLoop(canvas, statusEl) {
     onWin: (snap) => {
       interaction?.setEnabled(false);
       sound.playWinChord();
+      const det = snap.elements.find((el) => el.type === 'detector');
+      if (det) effects?.emitWinCelebration(det.x, det.y);
       const starText = '★'.repeat(snap.stars) + '☆'.repeat(3 - snap.stars);
       lastActionNote = `Solved ${snap.level.difficulty}! ${starText} in ${snap.moves} moves (${formatTime(snap.elapsedSec)})`;
       modals?.showWin(snap);
@@ -102,12 +108,17 @@ function startLoop(canvas, statusEl) {
   });
 
   interaction = new InteractionController(canvas, renderer, gameState.elements, {
-    onAngleChange: (el) => {
-      sound.playDialTick(el.angleDeg);
+    onAngleChange: (el, prevAngle, nextAngle) => {
+      sound.playDialTick(nextAngle);
+      const prevDetent = Math.floor(prevAngle / 15);
+      const nextDetent = Math.floor(nextAngle / 15);
+      if (prevDetent !== nextDetent || Math.abs(nextAngle % 15) < 0.01) {
+        effects?.emitDetentPulse(el);
+      }
       const evalRes = gameState.retrace();
       lastActionNote = evalRes.targetMet
         ? 'Locking target… hold steady!'
-        : `${el.label} → ${Math.round(el.angleDeg)}°`;
+        : `${el.label} → ${Math.round(nextAngle)}°`;
     },
     onCommitMove: (el, startAngle, endAngle) => {
       gameState.recordMove(el, startAngle, endAngle);
@@ -131,10 +142,16 @@ function startLoop(canvas, statusEl) {
     if (!modals.isMenuOpen()) {
       gameState.update(dtSec);
       if (gameState.mode === 'playing') {
-        sound.playLockProgress(gameState.getHoldProgress());
+        const hold = gameState.getHoldProgress();
+        sound.playLockProgress(hold);
+        if (hold > 0.02) {
+          const det = gameState.elements.find((el) => el.type === 'detector');
+          if (det) effects.emitLockSpark(det.x, det.y, dtSec, hold);
+        }
       }
     }
 
+    effects.update(dtSec);
     const snap = gameState.getSnapshot();
     const selected = interaction?.selectedElement ?? null;
     hud.update(snap, selected);
@@ -142,6 +159,7 @@ function startLoop(canvas, statusEl) {
     renderer.beginFrame();
     renderer.drawOpticalBench(timeSec);
     renderBeamSegments(renderer.ctx, snap.trace.segments, timeSec);
+    effects.render(renderer.ctx);
     renderElements(
       renderer.ctx,
       snap.elements,
@@ -189,7 +207,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Web Audio SFX`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Visual Juice`;
   }
 
   startLoop(canvas, statusEl);
