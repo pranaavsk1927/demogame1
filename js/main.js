@@ -10,14 +10,16 @@ import {
 import { traceBeam } from './beam.js';
 import { renderBeamSegments } from './beamRenderer.js';
 import { renderElements } from './elementRenderer.js';
+import { InteractionController } from './interaction.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 8,
+  phase: 9,
   levels: ['easy', 'medium', 'hard'],
 };
 
 let renderer = null;
+let interaction = null;
 let rafId = null;
 
 function buildPreviewBench() {
@@ -32,8 +34,21 @@ function buildPreviewBench() {
   ];
 }
 
-function startLoop(statusEl, elements) {
-  const trace = traceBeam(elements);
+function startLoop(canvas, statusEl, elements) {
+  let trace = traceBeam(elements);
+  let lastActionNote = 'Drag, scroll, or use Arrow keys on unlocked optics (Shift snaps 15°)';
+
+  interaction = new InteractionController(canvas, renderer, elements, {
+    onAngleChange: (el) => {
+      trace = traceBeam(elements);
+      lastActionNote = `${el.label} → ${Math.round(el.angleDeg)}°`;
+    },
+    onSelectionChange: (el) => {
+      if (el) {
+        lastActionNote = `Selected: ${el.label}${el.locked ? ' (locked)' : ` (${Math.round(el.angleDeg)}°)`}`;
+      }
+    },
+  });
 
   const render = (nowMs) => {
     const timeSec = nowMs * 0.001;
@@ -46,11 +61,9 @@ function startLoop(statusEl, elements) {
     const detReading = trace.detectorReadings.get('det');
     const detInfo = detReading
       ? `Det I=${(detReading.intensity * 100).toFixed(0)}% · θ=${detReading.state.azimuthDeg.toFixed(0)}° · χ=${detReading.state.ellipticityDeg.toFixed(0)}°`
-      : 'No beam at detector';
+      : 'Beam extinguished';
 
-    statusEl.textContent =
-      `Bench ${WORLD_WIDTH}×${WORLD_HEIGHT} · DPR ${renderer.dpr.toFixed(1)}x · ${detInfo}`;
-
+    statusEl.textContent = `${lastActionNote}  |  ${detInfo}`;
     rafId = requestAnimationFrame(render);
   };
 
@@ -76,14 +89,15 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Optical Elements`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Interactive Controls`;
   }
 
   const previewElements = buildPreviewBench();
-  startLoop(statusEl, previewElements);
+  startLoop(canvas, statusEl, previewElements);
 
   window.addEventListener('beforeunload', () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
+    interaction?.destroy();
     renderer?.destroy();
   });
 
