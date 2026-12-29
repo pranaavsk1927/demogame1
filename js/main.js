@@ -8,7 +8,7 @@ import { getLevelById, evaluateLevel } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 12,
+  phase: 13,
 };
 
 let renderer = null;
@@ -87,10 +87,10 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Easy Level`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Medium Level`;
   }
 
-  startLoop(canvas, statusEl, getLevelById('easy'));
+  startLoop(canvas, statusEl, getLevelById('medium'));
 
   window.addEventListener('beforeunload', () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
