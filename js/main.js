@@ -4,15 +4,17 @@ import { renderElements } from './elementRenderer.js';
 import { InteractionController } from './interaction.js';
 import { drawPolarizationScope } from './scope.js';
 import { GameStateManager } from './gameState.js';
+import { HudController } from './hud.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 15,
+  phase: 16,
 };
 
 let renderer = null;
 let interaction = null;
 let gameState = null;
+let hud = null;
 let rafId = null;
 
 function formatTime(sec) {
@@ -22,14 +24,25 @@ function formatTime(sec) {
 }
 
 function startLoop(canvas, statusEl) {
-  let lastActionNote = '';
+  let lastActionNote = 'Ready';
   let lastTimeMs = performance.now();
+
+  hud = new HudController({
+    onSelectLevel: (levelId) => {
+      gameState.loadLevel(levelId);
+    },
+    onReset: () => {
+      gameState.resetLevel();
+      lastActionNote = 'Bench reset';
+    },
+  });
 
   gameState = new GameStateManager('easy', {
     onLevelLoad: (snap) => {
       interaction?.setElements(snap.elements);
       interaction?.setEnabled(true);
-      lastActionNote = snap.level.brief;
+      hud?.setLevel(snap.level);
+      lastActionNote = `Loaded ${snap.level.difficulty}: ${snap.level.name}`;
     },
     onWin: (snap) => {
       interaction?.setEnabled(false);
@@ -55,8 +68,6 @@ function startLoop(canvas, statusEl) {
     },
   });
 
-  lastActionNote = gameState.level.brief;
-
   const render = (nowMs) => {
     const dtSec = (nowMs - lastTimeMs) * 0.001;
     lastTimeMs = nowMs;
@@ -64,6 +75,9 @@ function startLoop(canvas, statusEl) {
 
     gameState.update(dtSec);
     const snap = gameState.getSnapshot();
+    const selected = interaction?.selectedElement ?? null;
+
+    hud.update(snap, selected);
 
     renderer.beginFrame();
     renderer.drawOpticalBench(timeSec);
@@ -76,7 +90,6 @@ function startLoop(canvas, statusEl) {
       snap.evaluation.matchScores
     );
 
-    const selected = interaction?.selectedElement;
     const selectedState = selected ? snap.trace.elementStates.get(selected.id)?.outgoing : null;
     const detReading = snap.evaluation.reading;
     const showSelected = selected && selected.type !== 'detector' && selectedState;
@@ -90,13 +103,7 @@ function startLoop(canvas, statusEl) {
 
     renderer.endFrame();
 
-    const holdText = snap.holdProgress > 0 && snap.mode === 'playing'
-      ? ` · Lock ${(snap.holdProgress * 100).toFixed(0)}%`
-      : '';
-
-    statusEl.textContent =
-      `[${snap.level.difficulty}] ${lastActionNote}  |  Moves ${snap.moves}/${snap.parMoves} · ${formatTime(snap.elapsedSec)} · Match ${(snap.evaluation.score * 100).toFixed(0)}%${holdText}`;
-
+    statusEl.textContent = lastActionNote;
     rafId = requestAnimationFrame(render);
   };
 
@@ -122,7 +129,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Level Manager`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Dark-Room HUD`;
   }
 
   startLoop(canvas, statusEl);

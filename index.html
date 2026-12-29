@@ -13,21 +13,74 @@
         <span class="brand-dot" aria-hidden="true"></span>
         <h1>Fresnel Polariscope</h1>
       </div>
-      <div class="status-pill" id="phase-badge">Phase 15 &middot; Level Manager</div>
+
+      <nav class="level-switcher" id="level-switcher" aria-label="Difficulty levels">
+        <button class="level-tab" data-level="easy" type="button">Easy</button>
+        <button class="level-tab" data-level="medium" type="button">Medium</button>
+        <button class="level-tab" data-level="hard" type="button">Hard</button>
+      </nav>
+
+      <div class="status-pill" id="phase-badge">Phase 16 &middot; Dark-Room HUD</div>
     </header>
 
     <main class="bench-stage">
       <canvas id="polariscope-canvas" aria-label="Fresnel Polariscope optical bench"></canvas>
-      <div class="stage-overlay" id="stage-overlay">
-        <p class="overlay-kicker">Optical Lab Initialized</p>
-        <h2>2D Polarization Puzzle Bench</h2>
-        <p class="overlay-sub">Levels: Easy &middot; Medium &middot; Hard</p>
+
+      <section class="hud-telemetry" id="hud-telemetry" aria-label="Level telemetry">
+        <div class="hud-header-row">
+          <span class="hud-diff-chip" id="hud-diff">Easy</span>
+          <strong class="hud-level-name" id="hud-level-name">Linear Alignment</strong>
+        </div>
+        <p class="hud-brief" id="hud-brief"></p>
+
+        <div class="meter-group">
+          <div class="meter-labels">
+            <span>MATCH</span>
+            <span id="hud-match-pct">0%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="hud-match-bar"></div>
+          </div>
+          <div class="lock-row" id="hud-lock-row">
+            <span class="lock-label" id="hud-lock-label">Align beam to target</span>
+            <div class="lock-track">
+              <div class="lock-fill" id="hud-lock-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-box">
+            <span class="stat-k">MOVES</span>
+            <span class="stat-v" id="hud-moves">0 / 3</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">TIME</span>
+            <span class="stat-v" id="hud-time">0:00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">OPTIC</span>
+            <span class="stat-v" id="hud-selected">—</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="hud-hint-drawer" id="hud-hint-drawer" hidden>
+        <span class="hint-tag">HINT</span>
+        <span id="hud-hint-text"></span>
+      </div>
+
+      <div class="hud-controls" role="toolbar" aria-label="Bench controls">
+        <button class="hud-btn" id="btn-reset" type="button">Reset</button>
+        <button class="hud-btn" id="btn-hint" type="button">Hint</button>
+        <span class="controls-sep" aria-hidden="true"></span>
+        <span class="controls-tip">Drag · Scroll · Arrows · Shift 15°</span>
       </div>
     </main>
 
     <footer class="footer-bar">
       <span>HTML &middot; CSS &middot; JavaScript</span>
-      <span id="bench-status">Awaiting optical modules</span>
+      <span id="bench-status">Optical bench active</span>
     </footer>
   </div>
 
