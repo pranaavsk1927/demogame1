@@ -1,49 +1,33 @@
 import { BenchRenderer, WORLD_WIDTH, WORLD_HEIGHT } from './renderer.js';
-import {
-  createSource,
-  createPolarizer,
-  createFresnelRhomb,
-  createCrystal,
-  createAnalyzer,
-  createDetector,
-} from './elements.js';
 import { traceBeam } from './beam.js';
 import { renderBeamSegments } from './beamRenderer.js';
 import { renderElements } from './elementRenderer.js';
 import { InteractionController } from './interaction.js';
 import { drawPolarizationScope } from './scope.js';
+import { getLevelById, evaluateLevel } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 11,
-  levels: ['easy', 'medium', 'hard'],
+  phase: 12,
 };
 
 let renderer = null;
 let interaction = null;
 let rafId = null;
 
-function buildPreviewBench() {
-  const cy = WORLD_HEIGHT * 0.5;
-  return [
-    createSource({ id: 'src', x: 110, y: cy, angleDeg: 0, beamAngleDeg: 0 }),
-    createPolarizer({ id: 'pol', x: 280, y: cy, angleDeg: 0, locked: true }),
-    createFresnelRhomb({ id: 'rhomb', x: 470, y: cy, angleDeg: 45 }),
-    createCrystal({ id: 'cry', x: 670, y: cy, angleDeg: 25, retardanceDeg: 65 }),
-    createAnalyzer({ id: 'ana', x: 870, y: cy, angleDeg: 35 }),
-    createDetector({ id: 'det', x: 1070, y: cy }),
-  ];
-}
-
-function startLoop(canvas, statusEl, elements) {
+function startLoop(canvas, statusEl, level) {
+  const elements = level.createElements();
   let trace = traceBeam(elements);
-  let lastActionNote = 'Drag, scroll, or use Arrow keys on unlocked optics (Shift snaps 15°)';
-  const previewTarget = { intensity: 1, azimuthDeg: 45, ellipticityDeg: 30 };
+  let evaluation = evaluateLevel(level, trace);
+  let lastActionNote = level.brief;
 
   interaction = new InteractionController(canvas, renderer, elements, {
     onAngleChange: (el) => {
       trace = traceBeam(elements);
-      lastActionNote = `${el.label} → ${Math.round(el.angleDeg)}°`;
+      evaluation = evaluateLevel(level, trace);
+      lastActionNote = evaluation.targetMet
+        ? `Aligned! ${level.difficulty} target matched (${(evaluation.score * 100).toFixed(0)}%)`
+        : `${el.label} → ${Math.round(el.angleDeg)}°`;
     },
     onSelectionChange: (el) => {
       if (el) {
@@ -57,33 +41,27 @@ function startLoop(canvas, statusEl, elements) {
     renderer.beginFrame();
     renderer.drawOpticalBench(timeSec);
     renderBeamSegments(renderer.ctx, trace.segments, timeSec);
-    renderElements(renderer.ctx, elements, trace.elementStates, timeSec);
+    renderElements(renderer.ctx, elements, trace.elementStates, timeSec, evaluation.matchScores);
 
     const selected = interaction?.selectedElement;
     const selectedState = selected ? trace.elementStates.get(selected.id)?.outgoing : null;
-    const detReading = trace.detectorReadings.get('det');
+    const detReading = evaluation.reading;
 
-    const scopeState = selected && selected.type !== 'detector' && selectedState
-      ? selectedState
-      : detReading?.state ?? null;
-    const scopeTitle = selected && selected.type !== 'detector' && selectedState
-      ? `${selected.shortCode} OUT`
-      : 'DETECTOR SCOPE';
-
+    const showSelected = selected && selected.type !== 'detector' && selectedState;
     drawPolarizationScope(renderer.ctx, WORLD_WIDTH - 224, 38, {
-      title: scopeTitle,
-      state: scopeState,
-      targetState: scopeTitle === 'DETECTOR SCOPE' ? previewTarget : null,
+      title: showSelected ? `${selected.shortCode} OUT` : 'DETECTOR SCOPE',
+      state: showSelected ? selectedState : detReading?.state ?? null,
+      targetState: showSelected ? null : level.target,
       timeSec,
     });
 
     renderer.endFrame();
 
     const detInfo = detReading
-      ? `Det I=${(detReading.intensity * 100).toFixed(0)}% · θ=${detReading.state.azimuthDeg.toFixed(0)}° · χ=${detReading.state.ellipticityDeg.toFixed(0)}°`
+      ? `Match ${(evaluation.score * 100).toFixed(0)}% · I=${(detReading.intensity * 100).toFixed(0)}% · θ=${detReading.state.azimuthDeg.toFixed(0)}°`
       : 'Beam extinguished';
 
-    statusEl.textContent = `${lastActionNote}  |  ${detInfo}`;
+    statusEl.textContent = `[${level.difficulty}] ${lastActionNote}  |  ${detInfo}`;
     rafId = requestAnimationFrame(render);
   };
 
@@ -109,11 +87,10 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Stress Fringes`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Easy Level`;
   }
 
-  const previewElements = buildPreviewBench();
-  startLoop(canvas, statusEl, previewElements);
+  startLoop(canvas, statusEl, getLevelById('easy'));
 
   window.addEventListener('beforeunload', () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
