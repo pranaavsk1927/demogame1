@@ -14,7 +14,7 @@ import { LEVELS } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 20,
+  phase: 21,
 };
 
 let renderer = null;
@@ -51,6 +51,15 @@ function wireToolbarExtras(onUndo) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();
       onUndo();
+    } else if (e.key === 'Escape') {
+      const guideDrawer = document.getElementById('guide-drawer');
+      if (guideDrawer && !guideDrawer.hidden) {
+        guideDrawer.hidden = true;
+        const guideBtn = document.getElementById('btn-guide');
+        guideBtn?.classList.remove('is-active');
+        guideBtn?.setAttribute('aria-expanded', 'false');
+      }
+      hud?.toggleHint(false);
     }
   });
 
@@ -275,7 +284,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Undo & Guide`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Polish & A11y`;
   }
 
   startLoop(canvas, statusEl);

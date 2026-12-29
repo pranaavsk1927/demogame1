@@ -20,7 +20,7 @@
         <button class="level-tab" data-level="hard" type="button">Hard</button>
       </nav>
 
-      <div class="status-pill" id="phase-badge">Phase 20 &middot; Undo &amp; Guide</div>
+      <div class="status-pill" id="phase-badge">Phase 21 &middot; Polish &amp; A11y</div>
     </header>
 
     <main class="bench-stage">
@@ -42,7 +42,7 @@
             <div class="meter-fill" id="hud-match-bar"></div>
           </div>
           <div class="lock-row" id="hud-lock-row">
-            <span class="lock-label" id="hud-lock-label">Align beam to target</span>
+            <span class="lock-label" id="hud-lock-label" role="status" aria-live="polite">Align beam to target</span>
             <div class="lock-track">
               <div class="lock-fill" id="hud-lock-bar"></div>
             </div>
@@ -137,7 +137,7 @@
 
     <footer class="footer-bar">
       <span>HTML &middot; CSS &middot; JavaScript</span>
-      <span id="bench-status">Optical bench active</span>
+      <span id="bench-status" role="status" aria-live="polite">Optical bench active</span>
     </footer>
   </div>
 

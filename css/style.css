@@ -139,12 +139,12 @@ body {
   user-select: none;
 }
 
-/* Top-left compact telemetry HUD */
+/* Bottom-left compact telemetry HUD (clear of all three level layouts) */
 .hud-telemetry {
   position: absolute;
-  top: 14px;
   left: 14px;
-  width: 248px;
+  bottom: 62px;
+  width: 256px;
   padding: 10px 12px;
   background: rgba(10, 17, 30, 0.84);
   border: 1px solid rgba(125, 196, 255, 0.2);
@@ -642,4 +642,96 @@ body {
   font-size: 0.76rem;
   color: var(--text-muted);
   padding: 0 6px;
+}
+
+/* Keyboard focus accessibility */
+.level-tab:focus-visible,
+.hud-btn:focus-visible,
+.level-card:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Responsive & mobile ergonomics */
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .status-pill {
+    display: none;
+  }
+
+  .level-cards {
+    grid-template-columns: 1fr;
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+
+  .controls-tip,
+  .controls-sep {
+    display: none;
+  }
+
+  .hud-telemetry {
+    width: 224px;
+    bottom: 60px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .menu-panel,
+  .win-panel {
+    padding: 18px 16px;
+  }
+
+  .menu-panel h2 {
+    font-size: 1.45rem;
+  }
+
+  .hud-telemetry {
+    top: 10px;
+    bottom: auto;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    padding: 8px 10px;
+  }
+
+  .hud-brief {
+    display: none;
+  }
+
+  .hud-controls {
+    width: calc(100% - 20px);
+    justify-content: center;
+    flex-wrap: wrap;
+    border-radius: 14px;
+    bottom: 10px;
+  }
+
+  .hud-hint-drawer {
+    bottom: 72px;
+  }
+
+  .footer-bar {
+    font-size: 0.68rem;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
