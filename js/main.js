@@ -15,7 +15,7 @@ import { drawPolarizationScope } from './scope.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 10,
+  phase: 11,
   levels: ['easy', 'medium', 'hard'],
 };
 
@@ -109,7 +109,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Ellipse Scope`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Stress Fringes`;
   }
 
   const previewElements = buildPreviewBench();

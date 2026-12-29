@@ -1,4 +1,5 @@
 import { getBeamColor } from './beamRenderer.js';
+import { retardanceToNm, michelLevyColor, sampleStressColor } from './michelLevy.js';
 
 function drawMountRing(ctx, el, timeSec) {
   const r = el.radius;
@@ -234,12 +235,15 @@ function drawFresnelRhomb(ctx, el) {
 
 function drawCrystal(ctx, el, state, timeSec) {
   const r = el.radius - 11;
-  const tint = state?.outgoing ? getBeamColor(state.outgoing, 0.28) : 'rgba(244, 114, 182, 0.24)';
+  const incomingPower = state?.incoming ? Math.sqrt(Math.max(0, state.incoming.intensity)) : 0.35;
+  const baseOpd = retardanceToNm(el.retardanceDeg ?? 60, el.wavelengthNm ?? 550);
+  const stress = el.stressLevel ?? 0.65;
+  const phaseDrift = 0.08 * Math.sin(timeSec * 2.2) * stress;
 
   ctx.save();
   ctx.rotate((el.angleDeg * Math.PI) / 180);
 
-  // Hexagonal crystal facet
+  // Hexagonal crystal facet path
   ctx.beginPath();
   for (let i = 0; i < 6; i += 1) {
     const a = (i * Math.PI) / 3;
@@ -250,27 +254,47 @@ function drawCrystal(ctx, el, state, timeSec) {
   }
   ctx.closePath();
 
-  const grad = ctx.createRadialGradient(-6, -6, 3, 0, 0, r);
-  grad.addColorStop(0, 'rgba(255, 230, 250, 0.42)');
-  grad.addColorStop(0.55, tint);
-  grad.addColorStop(1, 'rgba(244, 114, 182, 0.22)');
-  ctx.fillStyle = grad;
+  // Base Michel-Levy fill
+  const baseGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, r);
+  baseGrad.addColorStop(0, michelLevyColor(baseOpd + 160, 0.85 * Math.max(0.4, incomingPower)));
+  baseGrad.addColorStop(0.55, sampleStressColor(0.45 + phaseDrift, baseOpd, stress, 0.65 * Math.max(0.35, incomingPower)));
+  baseGrad.addColorStop(1, sampleStressColor(1.0 + phaseDrift, baseOpd, stress, 0.45 * Math.max(0.3, incomingPower)));
+  ctx.fillStyle = baseGrad;
   ctx.fill();
-  ctx.strokeStyle = '#f9a8d4';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
 
-  // Subtle shimmering stress bands
+  // Clipped photoelastic isochromatic stress fringes from two internal stress foci
   ctx.save();
   ctx.clip();
-  ctx.strokeStyle = `rgba(255, 255, 255, ${0.18 + 0.08 * Math.sin(timeSec * 3)})`;
-  ctx.lineWidth = 2;
-  for (let x = -r; x <= r; x += 12) {
-    ctx.beginPath();
-    ctx.arc(x, 0, r * 0.65, -Math.PI * 0.4, Math.PI * 0.4);
-    ctx.stroke();
+  const focusOffset = r * 0.34;
+  const foci = [
+    [-focusOffset, -2],
+    [focusOffset, 2],
+  ];
+  for (const [fx, fy] of foci) {
+    for (let ring = 4; ring >= 1; ring -= 1) {
+      const rr = (ring / 4) * r * 0.78;
+      const ringColor = sampleStressColor(ring * 0.24 + phaseDrift, baseOpd, stress, 0.52 * Math.max(0.35, incomingPower));
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(fx, fy, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
+
+  // Soft specular facet sheen
+  const sheen = ctx.createLinearGradient(-r, -r, r, r);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.03)');
+  sheen.addColorStop(1, 'rgba(0, 0, 0, 0.2)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
   ctx.restore();
+
+  // Crystal facet outline tinted by central interference color
+  ctx.strokeStyle = michelLevyColor(baseOpd + 220, 0.92, 1.15);
+  ctx.lineWidth = 1.9;
+  ctx.stroke();
 
   ctx.restore();
   drawAxisIndicator(ctx, el.radius, el.angleDeg, '#f9a8d4', true);
