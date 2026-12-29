@@ -1,10 +1,12 @@
 import { ellipticalJones, polarizationMatchScore } from './optics.js';
 import { EASY_LEVEL } from './levels/easy.js';
 import { MEDIUM_LEVEL } from './levels/medium.js';
+import { HARD_LEVEL } from './levels/hard.js';
 
 export const LEVELS = Object.freeze([
   EASY_LEVEL,
   MEDIUM_LEVEL,
+  HARD_LEVEL,
 ]);
 
 export function getLevelById(id) {

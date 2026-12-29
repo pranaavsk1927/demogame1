@@ -24,9 +24,10 @@ function testLevelSolvability(level) {
   assert.ok(solvedEval.score >= 0.97, `${level.id} expected near-perfect score, got ${solvedEval.score}`);
 }
 
-assert.ok(LEVELS.length >= 2);
+assert.ok(LEVELS.length === 3);
 assert.equal(getLevelById('easy').difficulty, 'Easy');
 assert.equal(getLevelById('medium').difficulty, 'Medium');
+assert.equal(getLevelById('hard').difficulty, 'Hard');
 
 for (const level of LEVELS) {
   testLevelSolvability(level);
