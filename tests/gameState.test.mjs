@@ -31,6 +31,20 @@ const start = hwp.angleDeg;
 setElementAngle(hwp, 30);
 game.recordMove(hwp, start, 30);
 assert.equal(game.moves, 1);
+assert.equal(game.canUndo(), true);
+assert.equal(game.evaluation.targetMet, true);
+
+// Undo restores previous angle and decrements move counter
+const undone = game.undoLastMove();
+assert.ok(undone, 'undoLastMove returns undone entry');
+assert.equal(hwp.angleDeg, start);
+assert.equal(game.moves, 0);
+assert.equal(game.canUndo(), false);
+
+// Re-apply solve move
+setElementAngle(hwp, 30);
+game.recordMove(hwp, start, 30);
+assert.equal(game.moves, 1);
 assert.equal(game.evaluation.targetMet, true);
 
 // Halfway through stability hold -> still playing

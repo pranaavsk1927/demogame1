@@ -8,11 +8,13 @@ import { HudController } from './hud.js';
 import { ModalsController } from './modals.js';
 import { SoundEngine } from './audio.js';
 import { EffectsManager } from './effects.js';
+import { ELEMENT_SPECS } from './elements.js';
+import { saveLevelResult, getBestStarsMap } from './storage.js';
 import { LEVELS } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 19,
+  phase: 20,
 };
 
 let renderer = null;
@@ -30,26 +32,85 @@ function formatTime(sec) {
   return `${mins}:${rem.toString().padStart(2, '0')}`;
 }
 
-function wireMuteButton() {
+function wireToolbarExtras(onUndo) {
   const muteBtn = document.getElementById('btn-mute');
-  if (!muteBtn) return;
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      const muted = sound.toggleMute();
+      muteBtn.textContent = muted ? 'SFX Off' : 'SFX On';
+      muteBtn.setAttribute('aria-pressed', String(muted));
+      muteBtn.classList.toggle('is-muted', muted);
+      if (!muted) sound.playClick();
+    });
+  }
 
-  muteBtn.addEventListener('click', () => {
-    const muted = sound.toggleMute();
-    muteBtn.textContent = muted ? 'SFX Off' : 'SFX On';
-    muteBtn.setAttribute('aria-pressed', String(muted));
-    muteBtn.classList.toggle('is-muted', muted);
-    if (!muted) sound.playClick();
+  const undoBtn = document.getElementById('btn-undo');
+  undoBtn?.addEventListener('click', onUndo);
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      onUndo();
+    }
+  });
+
+  // Populate Optics Guide from ELEMENT_SPECS
+  const guideDrawer = document.getElementById('guide-drawer');
+  const guideList = document.getElementById('guide-list');
+  const guideBtn = document.getElementById('btn-guide');
+  const guideClose = document.getElementById('btn-guide-close');
+
+  if (guideList) {
+    guideList.innerHTML = '';
+    for (const spec of Object.values(ELEMENT_SPECS)) {
+      const item = document.createElement('div');
+      item.className = 'guide-item';
+      item.innerHTML = `
+        <div class="guide-item-head">
+          <span class="guide-code" style="background:${spec.color}">${spec.shortCode}</span>
+          <strong>${spec.label}</strong>
+        </div>
+        <p>${spec.description}</p>
+      `;
+      guideList.appendChild(item);
+    }
+  }
+
+  const setGuideOpen = (open) => {
+    if (guideDrawer) guideDrawer.hidden = !open;
+    guideBtn?.classList.toggle('is-active', open);
+    guideBtn?.setAttribute('aria-expanded', String(open));
+  };
+
+  guideBtn?.addEventListener('click', () => {
+    sound.playClick();
+    setGuideOpen(guideDrawer?.hidden ?? false);
+  });
+  guideClose?.addEventListener('click', () => {
+    sound.playClick();
+    setGuideOpen(false);
   });
 }
 
 function startLoop(canvas, statusEl) {
   let lastActionNote = 'Select a difficulty to start';
   let lastTimeMs = performance.now();
+  const undoBtn = document.getElementById('btn-undo');
 
   sound = new SoundEngine();
   effects = new EffectsManager();
-  wireMuteButton();
+
+  const handleUndo = () => {
+    if (!gameState || modals?.isMenuOpen()) return;
+    const undone = gameState.undoLastMove();
+    if (undone) {
+      sound.playClick();
+      effects.emitDetentPulse(undone.element);
+      lastActionNote = `Undid ${undone.element.label} → ${Math.round(undone.prevAngle)}°`;
+    }
+  };
+
+  wireToolbarExtras(handleUndo);
 
   hud = new HudController({
     onSelectLevel: (levelId) => {
@@ -78,12 +139,13 @@ function startLoop(canvas, statusEl) {
     onNextLevel: () => {
       sound.playClick();
       if (!gameState.nextLevel()) {
-        modals.showMenu();
+        modals.showMenu(getBestStarsMap());
       }
     },
     onOpenMenu: () => {
       sound.playClick();
       interaction?.setEnabled(false);
+      modals.renderLevelCards(getBestStarsMap());
       lastActionNote = 'Level select';
     },
   });
@@ -99,6 +161,11 @@ function startLoop(canvas, statusEl) {
     onWin: (snap) => {
       interaction?.setEnabled(false);
       sound.playWinChord();
+      saveLevelResult(snap.level.id, {
+        stars: snap.stars,
+        moves: snap.moves,
+        elapsedSec: snap.elapsedSec,
+      });
       const det = snap.elements.find((el) => el.type === 'detector');
       if (det) effects?.emitWinCelebration(det.x, det.y);
       const starText = '★'.repeat(snap.stars) + '☆'.repeat(3 - snap.stars);
@@ -132,7 +199,7 @@ function startLoop(canvas, statusEl) {
   });
 
   interaction.setEnabled(false);
-  modals.showMenu();
+  modals.showMenu(getBestStarsMap());
 
   const render = (nowMs) => {
     const dtSec = (nowMs - lastTimeMs) * 0.001;
@@ -155,6 +222,7 @@ function startLoop(canvas, statusEl) {
     const snap = gameState.getSnapshot();
     const selected = interaction?.selectedElement ?? null;
     hud.update(snap, selected);
+    if (undoBtn) undoBtn.disabled = !snap.canUndo;
 
     renderer.beginFrame();
     renderer.drawOpticalBench(timeSec);
@@ -207,7 +275,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Visual Juice`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Undo & Guide`;
   }
 
   startLoop(canvas, statusEl);

@@ -1,4 +1,5 @@
 import { traceBeam } from './beam.js';
+import { setElementAngle } from './elements.js';
 import { getLevelById, getNextLevelId, evaluateLevel } from './levels.js';
 
 export const HOLD_DURATION_SEC = 0.8;
@@ -27,6 +28,7 @@ export class GameStateManager {
     this.holdSec = 0;
     this.stars = 0;
     this.bestMatch = 0;
+    this.undoStack = [];
 
     this.loadLevel(initialLevelId);
   }
@@ -40,6 +42,7 @@ export class GameStateManager {
     this.holdSec = 0;
     this.stars = 0;
     this.bestMatch = 0;
+    this.undoStack = [];
 
     this.retrace();
     this.onLevelLoad(this.getSnapshot());
@@ -69,9 +72,32 @@ export class GameStateManager {
   recordMove(element, startAngle, endAngle) {
     if (this.mode !== 'playing') return;
     if (Math.abs(endAngle - startAngle) <= 0.01) return;
+    this.undoStack.push({
+      elementId: element.id,
+      prevAngle: startAngle,
+      nextAngle: endAngle,
+    });
     this.moves += 1;
     this.retrace();
     this.onStateChange(this.getSnapshot());
+  }
+
+  canUndo() {
+    return this.mode === 'playing' && this.undoStack.length > 0;
+  }
+
+  undoLastMove() {
+    if (!this.canUndo()) return null;
+    const entry = this.undoStack.pop();
+    const el = this.elements.find((item) => item.id === entry.elementId);
+    if (!el) return null;
+
+    setElementAngle(el, entry.prevAngle, { respectLock: false });
+    this.moves = Math.max(0, this.moves - 1);
+    this.holdSec = 0;
+    this.retrace();
+    this.onStateChange(this.getSnapshot());
+    return { element: el, ...entry };
   }
 
   update(dtSec) {
@@ -111,6 +137,7 @@ export class GameStateManager {
       holdProgress: this.getHoldProgress(),
       stars: this.stars,
       bestMatch: this.bestMatch,
+      canUndo: this.canUndo(),
       nextLevelId: getNextLevelId(this.level.id),
     };
   }

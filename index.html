@@ -20,7 +20,7 @@
         <button class="level-tab" data-level="hard" type="button">Hard</button>
       </nav>
 
-      <div class="status-pill" id="phase-badge">Phase 19 &middot; Visual Juice</div>
+      <div class="status-pill" id="phase-badge">Phase 20 &middot; Undo &amp; Guide</div>
     </header>
 
     <main class="bench-stage">
@@ -72,12 +72,26 @@
 
       <div class="hud-controls" role="toolbar" aria-label="Bench controls">
         <button class="hud-btn" id="btn-menu" type="button">Menu</button>
+        <button class="hud-btn" id="btn-undo" type="button" disabled>Undo</button>
         <button class="hud-btn" id="btn-reset" type="button">Reset</button>
         <button class="hud-btn" id="btn-hint" type="button">Hint</button>
+        <button class="hud-btn" id="btn-guide" type="button" aria-expanded="false">Guide</button>
         <button class="hud-btn" id="btn-mute" type="button" aria-pressed="false">SFX On</button>
         <span class="controls-sep" aria-hidden="true"></span>
         <span class="controls-tip">Drag · Scroll · Arrows · Shift 15°</span>
       </div>
+
+      <!-- Optics Guide Drawer -->
+      <aside class="guide-drawer" id="guide-drawer" aria-label="Optics Guide" hidden>
+        <div class="guide-header">
+          <div>
+            <p class="menu-kicker">Reference</p>
+            <h3>Optics Guide</h3>
+          </div>
+          <button class="hud-btn" id="btn-guide-close" type="button">Close</button>
+        </div>
+        <div class="guide-list" id="guide-list"></div>
+      </aside>
 
       <!-- Title / Level Select Menu Overlay -->
       <div class="modal-backdrop" id="menu-overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
