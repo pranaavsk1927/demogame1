@@ -6,11 +6,12 @@ import { drawPolarizationScope } from './scope.js';
 import { GameStateManager } from './gameState.js';
 import { HudController } from './hud.js';
 import { ModalsController } from './modals.js';
+import { SoundEngine } from './audio.js';
 import { LEVELS } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 17,
+  phase: 18,
 };
 
 let renderer = null;
@@ -18,6 +19,7 @@ let interaction = null;
 let gameState = null;
 let hud = null;
 let modals = null;
+let sound = null;
 let rafId = null;
 
 function formatTime(sec) {
@@ -26,17 +28,35 @@ function formatTime(sec) {
   return `${mins}:${rem.toString().padStart(2, '0')}`;
 }
 
+function wireMuteButton() {
+  const muteBtn = document.getElementById('btn-mute');
+  if (!muteBtn) return;
+
+  muteBtn.addEventListener('click', () => {
+    const muted = sound.toggleMute();
+    muteBtn.textContent = muted ? 'SFX Off' : 'SFX On';
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.classList.toggle('is-muted', muted);
+    if (!muted) sound.playClick();
+  });
+}
+
 function startLoop(canvas, statusEl) {
   let lastActionNote = 'Select a difficulty to start';
   let lastTimeMs = performance.now();
 
+  sound = new SoundEngine();
+  wireMuteButton();
+
   hud = new HudController({
     onSelectLevel: (levelId) => {
+      sound.playClick();
       modals?.hideMenu();
       modals?.hideWin();
       gameState.loadLevel(levelId);
     },
     onReset: () => {
+      sound.playReset();
       modals?.hideWin();
       gameState.resetLevel();
       lastActionNote = 'Bench reset';
@@ -45,17 +65,21 @@ function startLoop(canvas, statusEl) {
 
   modals = new ModalsController(LEVELS, {
     onStartLevel: (levelId) => {
+      sound.playClick();
       gameState.loadLevel(levelId);
     },
     onReplay: () => {
+      sound.playReset();
       gameState.resetLevel();
     },
     onNextLevel: () => {
+      sound.playClick();
       if (!gameState.nextLevel()) {
         modals.showMenu();
       }
     },
     onOpenMenu: () => {
+      sound.playClick();
       interaction?.setEnabled(false);
       lastActionNote = 'Level select';
     },
@@ -70,6 +94,7 @@ function startLoop(canvas, statusEl) {
     },
     onWin: (snap) => {
       interaction?.setEnabled(false);
+      sound.playWinChord();
       const starText = '★'.repeat(snap.stars) + '☆'.repeat(3 - snap.stars);
       lastActionNote = `Solved ${snap.level.difficulty}! ${starText} in ${snap.moves} moves (${formatTime(snap.elapsedSec)})`;
       modals?.showWin(snap);
@@ -78,6 +103,7 @@ function startLoop(canvas, statusEl) {
 
   interaction = new InteractionController(canvas, renderer, gameState.elements, {
     onAngleChange: (el) => {
+      sound.playDialTick(el.angleDeg);
       const evalRes = gameState.retrace();
       lastActionNote = evalRes.targetMet
         ? 'Locking target… hold steady!'
@@ -88,12 +114,12 @@ function startLoop(canvas, statusEl) {
     },
     onSelectionChange: (el) => {
       if (el) {
+        sound.playSelect(el.locked);
         lastActionNote = `Selected: ${el.label}${el.locked ? ' (locked)' : ` (${Math.round(el.angleDeg)}°)`}`;
       }
     },
   });
 
-  // Start on the title/menu overlay over the live animated Medium optical bench.
   interaction.setEnabled(false);
   modals.showMenu();
 
@@ -104,6 +130,9 @@ function startLoop(canvas, statusEl) {
 
     if (!modals.isMenuOpen()) {
       gameState.update(dtSec);
+      if (gameState.mode === 'playing') {
+        sound.playLockProgress(gameState.getHoldProgress());
+      }
     }
 
     const snap = gameState.getSnapshot();
@@ -160,7 +189,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Menu & Modals`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Web Audio SFX`;
   }
 
   startLoop(canvas, statusEl);
