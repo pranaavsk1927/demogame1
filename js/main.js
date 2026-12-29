@@ -5,16 +5,19 @@ import { InteractionController } from './interaction.js';
 import { drawPolarizationScope } from './scope.js';
 import { GameStateManager } from './gameState.js';
 import { HudController } from './hud.js';
+import { ModalsController } from './modals.js';
+import { LEVELS } from './levels.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 16,
+  phase: 17,
 };
 
 let renderer = null;
 let interaction = null;
 let gameState = null;
 let hud = null;
+let modals = null;
 let rafId = null;
 
 function formatTime(sec) {
@@ -24,23 +27,44 @@ function formatTime(sec) {
 }
 
 function startLoop(canvas, statusEl) {
-  let lastActionNote = 'Ready';
+  let lastActionNote = 'Select a difficulty to start';
   let lastTimeMs = performance.now();
 
   hud = new HudController({
     onSelectLevel: (levelId) => {
+      modals?.hideMenu();
+      modals?.hideWin();
       gameState.loadLevel(levelId);
     },
     onReset: () => {
+      modals?.hideWin();
       gameState.resetLevel();
       lastActionNote = 'Bench reset';
     },
   });
 
-  gameState = new GameStateManager('easy', {
+  modals = new ModalsController(LEVELS, {
+    onStartLevel: (levelId) => {
+      gameState.loadLevel(levelId);
+    },
+    onReplay: () => {
+      gameState.resetLevel();
+    },
+    onNextLevel: () => {
+      if (!gameState.nextLevel()) {
+        modals.showMenu();
+      }
+    },
+    onOpenMenu: () => {
+      interaction?.setEnabled(false);
+      lastActionNote = 'Level select';
+    },
+  });
+
+  gameState = new GameStateManager('medium', {
     onLevelLoad: (snap) => {
       interaction?.setElements(snap.elements);
-      interaction?.setEnabled(true);
+      interaction?.setEnabled(!modals?.isMenuOpen());
       hud?.setLevel(snap.level);
       lastActionNote = `Loaded ${snap.level.difficulty}: ${snap.level.name}`;
     },
@@ -48,6 +72,7 @@ function startLoop(canvas, statusEl) {
       interaction?.setEnabled(false);
       const starText = '★'.repeat(snap.stars) + '☆'.repeat(3 - snap.stars);
       lastActionNote = `Solved ${snap.level.difficulty}! ${starText} in ${snap.moves} moves (${formatTime(snap.elapsedSec)})`;
+      modals?.showWin(snap);
     },
   });
 
@@ -68,15 +93,21 @@ function startLoop(canvas, statusEl) {
     },
   });
 
+  // Start on the title/menu overlay over the live animated Medium optical bench.
+  interaction.setEnabled(false);
+  modals.showMenu();
+
   const render = (nowMs) => {
     const dtSec = (nowMs - lastTimeMs) * 0.001;
     lastTimeMs = nowMs;
     const timeSec = nowMs * 0.001;
 
-    gameState.update(dtSec);
+    if (!modals.isMenuOpen()) {
+      gameState.update(dtSec);
+    }
+
     const snap = gameState.getSnapshot();
     const selected = interaction?.selectedElement ?? null;
-
     hud.update(snap, selected);
 
     renderer.beginFrame();
@@ -129,7 +160,7 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Dark-Room HUD`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Menu & Modals`;
   }
 
   startLoop(canvas, statusEl);

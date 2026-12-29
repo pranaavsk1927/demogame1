@@ -20,7 +20,7 @@
         <button class="level-tab" data-level="hard" type="button">Hard</button>
       </nav>
 
-      <div class="status-pill" id="phase-badge">Phase 16 &middot; Dark-Room HUD</div>
+      <div class="status-pill" id="phase-badge">Phase 17 &middot; Menu &amp; Modals</div>
     </header>
 
     <main class="bench-stage">
@@ -71,10 +71,52 @@
       </div>
 
       <div class="hud-controls" role="toolbar" aria-label="Bench controls">
+        <button class="hud-btn" id="btn-menu" type="button">Menu</button>
         <button class="hud-btn" id="btn-reset" type="button">Reset</button>
         <button class="hud-btn" id="btn-hint" type="button">Hint</button>
         <span class="controls-sep" aria-hidden="true"></span>
         <span class="controls-tip">Drag · Scroll · Arrows · Shift 15°</span>
+      </div>
+
+      <!-- Title / Level Select Menu Overlay -->
+      <div class="modal-backdrop" id="menu-overlay" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+        <div class="menu-panel">
+          <p class="menu-kicker">2D Optical Lab Puzzle</p>
+          <h2 id="menu-title">Fresnel Polariscope</h2>
+          <p class="menu-lead">
+            Shape and align polarized light through half-wave plates, Fresnel rhombs, birefringent crystals, and mirrors.
+          </p>
+          <div class="level-cards" id="level-cards"></div>
+        </div>
+      </div>
+
+      <!-- Win Summary Modal -->
+      <div class="modal-backdrop" id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
+        <div class="win-panel">
+          <p class="menu-kicker">Beam Locked</p>
+          <h2 id="win-title">Level Complete</h2>
+          <p class="win-subtitle" id="win-subtitle"></p>
+          <div class="win-stars" id="win-stars" aria-label="Star rating"></div>
+          <div class="win-stats">
+            <div class="win-stat">
+              <span class="stat-k">MOVES</span>
+              <span class="stat-v" id="win-moves">0 / 0</span>
+            </div>
+            <div class="win-stat">
+              <span class="stat-k">TIME</span>
+              <span class="stat-v" id="win-time">0:00</span>
+            </div>
+            <div class="win-stat">
+              <span class="stat-k">MATCH</span>
+              <span class="stat-v" id="win-match">100%</span>
+            </div>
+          </div>
+          <div class="win-actions">
+            <button class="hud-btn" id="btn-win-menu" type="button">Menu</button>
+            <button class="hud-btn" id="btn-win-replay" type="button">Replay</button>
+            <button class="hud-btn hud-btn-primary" id="btn-win-next" type="button">Next Level →</button>
+          </div>
+        </div>
       </div>
     </main>
 
