@@ -1,33 +1,52 @@
-import { BenchRenderer, WORLD_WIDTH, WORLD_HEIGHT } from './renderer.js';
-import { traceBeam } from './beam.js';
+import { BenchRenderer, WORLD_WIDTH } from './renderer.js';
 import { renderBeamSegments } from './beamRenderer.js';
 import { renderElements } from './elementRenderer.js';
 import { InteractionController } from './interaction.js';
 import { drawPolarizationScope } from './scope.js';
-import { getLevelById, evaluateLevel } from './levels.js';
+import { GameStateManager } from './gameState.js';
 
 const GAME_CONFIG = {
   title: 'Fresnel Polariscope',
-  phase: 14,
+  phase: 15,
 };
 
 let renderer = null;
 let interaction = null;
+let gameState = null;
 let rafId = null;
 
-function startLoop(canvas, statusEl, level) {
-  const elements = level.createElements();
-  let trace = traceBeam(elements);
-  let evaluation = evaluateLevel(level, trace);
-  let lastActionNote = level.brief;
+function formatTime(sec) {
+  const mins = Math.floor(sec / 60);
+  const rem = Math.floor(sec % 60);
+  return `${mins}:${rem.toString().padStart(2, '0')}`;
+}
 
-  interaction = new InteractionController(canvas, renderer, elements, {
+function startLoop(canvas, statusEl) {
+  let lastActionNote = '';
+  let lastTimeMs = performance.now();
+
+  gameState = new GameStateManager('easy', {
+    onLevelLoad: (snap) => {
+      interaction?.setElements(snap.elements);
+      interaction?.setEnabled(true);
+      lastActionNote = snap.level.brief;
+    },
+    onWin: (snap) => {
+      interaction?.setEnabled(false);
+      const starText = '★'.repeat(snap.stars) + '☆'.repeat(3 - snap.stars);
+      lastActionNote = `Solved ${snap.level.difficulty}! ${starText} in ${snap.moves} moves (${formatTime(snap.elapsedSec)})`;
+    },
+  });
+
+  interaction = new InteractionController(canvas, renderer, gameState.elements, {
     onAngleChange: (el) => {
-      trace = traceBeam(elements);
-      evaluation = evaluateLevel(level, trace);
-      lastActionNote = evaluation.targetMet
-        ? `Aligned! ${level.difficulty} target matched (${(evaluation.score * 100).toFixed(0)}%)`
+      const evalRes = gameState.retrace();
+      lastActionNote = evalRes.targetMet
+        ? 'Locking target… hold steady!'
         : `${el.label} → ${Math.round(el.angleDeg)}°`;
+    },
+    onCommitMove: (el, startAngle, endAngle) => {
+      gameState.recordMove(el, startAngle, endAngle);
     },
     onSelectionChange: (el) => {
       if (el) {
@@ -36,32 +55,48 @@ function startLoop(canvas, statusEl, level) {
     },
   });
 
+  lastActionNote = gameState.level.brief;
+
   const render = (nowMs) => {
+    const dtSec = (nowMs - lastTimeMs) * 0.001;
+    lastTimeMs = nowMs;
     const timeSec = nowMs * 0.001;
+
+    gameState.update(dtSec);
+    const snap = gameState.getSnapshot();
+
     renderer.beginFrame();
     renderer.drawOpticalBench(timeSec);
-    renderBeamSegments(renderer.ctx, trace.segments, timeSec);
-    renderElements(renderer.ctx, elements, trace.elementStates, timeSec, evaluation.matchScores);
+    renderBeamSegments(renderer.ctx, snap.trace.segments, timeSec);
+    renderElements(
+      renderer.ctx,
+      snap.elements,
+      snap.trace.elementStates,
+      timeSec,
+      snap.evaluation.matchScores
+    );
 
     const selected = interaction?.selectedElement;
-    const selectedState = selected ? trace.elementStates.get(selected.id)?.outgoing : null;
-    const detReading = evaluation.reading;
-
+    const selectedState = selected ? snap.trace.elementStates.get(selected.id)?.outgoing : null;
+    const detReading = snap.evaluation.reading;
     const showSelected = selected && selected.type !== 'detector' && selectedState;
+
     drawPolarizationScope(renderer.ctx, WORLD_WIDTH - 224, 38, {
       title: showSelected ? `${selected.shortCode} OUT` : 'DETECTOR SCOPE',
       state: showSelected ? selectedState : detReading?.state ?? null,
-      targetState: showSelected ? null : level.target,
+      targetState: showSelected ? null : snap.level.target,
       timeSec,
     });
 
     renderer.endFrame();
 
-    const detInfo = detReading
-      ? `Match ${(evaluation.score * 100).toFixed(0)}% · I=${(detReading.intensity * 100).toFixed(0)}% · θ=${detReading.state.azimuthDeg.toFixed(0)}°`
-      : 'Beam extinguished';
+    const holdText = snap.holdProgress > 0 && snap.mode === 'playing'
+      ? ` · Lock ${(snap.holdProgress * 100).toFixed(0)}%`
+      : '';
 
-    statusEl.textContent = `[${level.difficulty}] ${lastActionNote}  |  ${detInfo}`;
+    statusEl.textContent =
+      `[${snap.level.difficulty}] ${lastActionNote}  |  Moves ${snap.moves}/${snap.parMoves} · ${formatTime(snap.elapsedSec)} · Match ${(snap.evaluation.score * 100).toFixed(0)}%${holdText}`;
+
     rafId = requestAnimationFrame(render);
   };
 
@@ -87,10 +122,10 @@ function initApp() {
   }
 
   if (phaseBadge) {
-    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Hard Level`;
+    phaseBadge.textContent = `Phase ${GAME_CONFIG.phase} · Level Manager`;
   }
 
-  startLoop(canvas, statusEl, getLevelById('hard'));
+  startLoop(canvas, statusEl);
 
   window.addEventListener('beforeunload', () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
